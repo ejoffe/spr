@@ -40,6 +40,7 @@ type stackediff struct {
 	config        *config.Config
 	github        github.GitHubInterface
 	gitcmd        git.GitInterface
+	gitDir        string
 	profiletimer  profiletimer.Timer
 	DetailEnabled bool
 	TextEnabled   bool
@@ -87,8 +88,15 @@ func (sd *stackediff) AmendCommit(ctx context.Context) {
 	sd.gitcmd.MustGit(rebaseCmd, nil)
 }
 
+func (sd *stackediff) gitPath(name string) string {
+	if sd.gitDir == "" {
+		sd.gitcmd.MustGit("rev-parse --absolute-git-dir", &sd.gitDir)
+	}
+	return filepath.Join(sd.gitDir, name)
+}
+
 func (sd *stackediff) editStatePath() string {
-	return filepath.Join(sd.gitcmd.RootDir(), ".git", "spr_edit_state")
+	return sd.gitPath("spr_edit_state")
 }
 
 func (sd *stackediff) isEditing() bool {
@@ -179,7 +187,7 @@ func (sd *stackediff) EditCommitDone(ctx context.Context, update bool) {
 	// Check if we're resolving a rebase conflict or at the initial edit stop.
 	// Git creates .git/REBASE_HEAD when a rebase stops due to a conflict,
 	// but NOT when it stops at an 'edit' point.
-	rebaseHeadPath := filepath.Join(sd.gitcmd.RootDir(), ".git", "REBASE_HEAD")
+	rebaseHeadPath := sd.gitPath("REBASE_HEAD")
 	_, rebaseHeadErr := os.Stat(rebaseHeadPath)
 	isConflictResolution := rebaseHeadErr == nil
 

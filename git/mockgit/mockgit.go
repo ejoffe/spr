@@ -100,6 +100,10 @@ func (m *Mock) ExpectDeleteBranch(branchName string) {
 	m.expect(fmt.Sprintf("git DeleteRemoteBranch(%s)", branchName))
 }
 
+func (m *Mock) ExpectGitDir(dir string) {
+	m.expect("git rev-parse --absolute-git-dir").respond(dir)
+}
+
 // ExpectEditStart expects the interactive rebase command used to start an edit session
 func (m *Mock) ExpectEditStart() {
 	m.expect("git rebase -i --autostash origin/master")
