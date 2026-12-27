@@ -1022,6 +1022,7 @@ func setupEditTest(t *testing.T) (
 	err := os.MkdirAll(filepath.Join(tmpDir, ".git"), 0755)
 	require.NoError(t, err)
 	gitmock.SetRootDir(tmpDir)
+	gitmock.ExpectGitDir(filepath.Join(tmpDir, ".git"))
 	return
 }
 
@@ -1151,6 +1152,25 @@ func TestEditCommitDoneWithConflict(t *testing.T) {
 	_, err = os.Stat(stateFile)
 	require.NoError(t, err, "state file should still exist after conflict")
 
+	gitmock.ExpectationsMet()
+}
+
+func TestEditCommitDoneInLinkedWorktree(t *testing.T) {
+	s, gitmock, _, _, output := makeTestObjects(t, true)
+	root := t.TempDir()
+	gitDir := t.TempDir()
+	gitmock.SetRootDir(root)
+	require.NoError(t, os.WriteFile(filepath.Join(root, ".git"), []byte("gitdir: "+gitDir+"\n"), 0644))
+	stateFile := filepath.Join(gitDir, "spr_edit_state")
+	require.NoError(t, os.WriteFile(stateFile, []byte("commit_id=00000001\n"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(gitDir, "REBASE_HEAD"), []byte("abc123\n"), 0644))
+
+	gitmock.ExpectGitDir(gitDir)
+	gitmock.ExpectEditDoneConflictResolved()
+	s.EditCommitDone(context.Background(), false)
+
+	require.Contains(t, output.String(), "Stack restored successfully")
+	require.NoFileExists(t, stateFile)
 	gitmock.ExpectationsMet()
 }
 
