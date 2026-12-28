@@ -61,7 +61,8 @@ type gitcmd struct {
 }
 
 func (c *gitcmd) Git(argStr string, output *string) error {
-	return c.GitWithEditor(argStr, output, "/usr/bin/true")
+	// Git recognizes ":" as a no-op editor, without launching an external command.
+	return c.GitWithEditor(argStr, output, ":")
 }
 
 func (c *gitcmd) MustGit(argStr string, output *string) {
